@@ -162,6 +162,13 @@ function fmtTime(ts){
   h = h % 12 || 12;
   return `${h}:${String(m).padStart(2,'0')} ${ampm}`;
 }
+function apiDate(offsetDays = 0){
+  const d = new Date();
+  d.setDate(d.getDate() + offsetDays);
+  const dd = String(d.getDate()).padStart(2,'0');
+  const mm = String(d.getMonth() + 1).padStart(2,'0');
+  return `${dd}${mm}${d.getFullYear()}`;
+}
 function matchGroup(m){
   if(m.status === 'live') return 'live';
   const now = Date.now();
@@ -228,7 +235,6 @@ function render(){
     if((info.lang === 'ar' || bigLeague) && matchGroup(m) !== 'done') groups.top.push(m);
   });
 
-  // ✅ تصفية: فقط المباريات التي لديها سيرفرات
   for(const k of ['top','live','today','tomorrow','next']){
     groups[k] = groups[k].filter(m => m.servers && m.servers.length > 0);
   }
@@ -286,26 +292,52 @@ async function writeCache(list){
   try{ await set(ref(db, CACHE_PATH), { ts: Date.now(), data: list }); }catch(e){}
 }
 
-// ===== جلب (بدون date) =====
+// ===== جلب محسّن =====
 let busy = false;
 async function fetchFromApi(){
   const all = [];
-  for(let page = 1; page <= 5; page++){
+  const seen = new Set();
+  const add = m => { if(seen.has(m.id)) return; seen.add(m.id); all.push(mapMatch(m)); };
+
+  // 1) جلب الصفحات العادية (10 صفحات)
+  for(let page = 1; page <= 10; page++){
     const r = await fetch(`https://${HOST}/matches?page=${page}`, {
       headers: { 'x-rapidapi-host': HOST, 'x-rapidapi-key': API_KEY }
     });
+    console.log('page', page, 'status:', r.status);
     if(!r.ok){
-      console.error('API error:', r.status);
+      if(r.status === 429) throw new Error('تم تجاوز حد الطلبات (429)');
+      if(r.status === 403) throw new Error('المفتاح غير صالح (403)');
       throw new Error('API ' + r.status);
     }
     const json = await r.json();
-    console.log('page', page, 'matches:', json.matches?.length, 'hasNext:', json.pagination?.hasNext);
-    for(const m of json.matches || []) all.push(mapMatch(m));
-    if(!json.pagination?.hasNext) break;
+    const matches = json.matches || [];
+    console.log('  matches:', matches.length, 'total:', json.pagination?.total);
+    if(matches.length === 0) break;
+    matches.forEach(add);
   }
+
+  // 2) جلب المباريات القادمة (status=vs) لليوم وغداً
+  for(const offset of [0, 1]){
+    const d = apiDate(offset);
+    for(let page = 1; page <= 3; page++){
+      const r = await fetch(`https://${HOST}/matches?date=${d}&status=vs&page=${page}`, {
+        headers: { 'x-rapidapi-host': HOST, 'x-rapidapi-key': API_KEY }
+      });
+      if(!r.ok){
+        console.warn('date fetch failed', d, r.status);
+        break;
+      }
+      const json = await r.json();
+      const matches = json.matches || [];
+      console.log('date', d, 'vs page', page, 'matches:', matches.length);
+      if(matches.length === 0) break;
+      matches.forEach(add);
+    }
+  }
+
   console.log('total fetched:', all.length);
-  const seen = new Set();
-  return all.filter(m => { if(seen.has(m.id)) return false; seen.add(m.id); return true; });
+  return all;
 }
 
 async function load(){
