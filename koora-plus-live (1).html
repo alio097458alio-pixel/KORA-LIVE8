@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>كورة بلس لايف | مواعيد ونتائج المباريات</title>
+<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef3ef;--card:#fff;--ink:#10261b;--mute:#5d7266;--pitch:#0b5d3b;--card-y:#ffd23f;--line:#d5e0d8;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#081710;--card:#10241a;--ink:#eef6f0;--mute:#94ab9e;--line:#1f3a2b;color-scheme:dark}}
+*{box-sizing:border-box;margin:0}
+body{font-family:Alexandria,Tahoma,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:repeating-linear-gradient(90deg,#0b5d3b 0 80px,#0d6a43 80px 160px);color:#fff;padding:28px 16px;border-bottom:4px solid #fff}
+.wrap{max-width:820px;margin:auto}
+h1{font-size:clamp(1.6rem,6vw,2.6rem);font-weight:800}
+nav{display:flex;gap:6px;padding:12px 16px;overflow-x:auto;position:sticky;top:0;background:var(--bg)}
+button{font:inherit;font-weight:600;padding:9px 16px;border:1px solid var(--line);border-radius:99px;background:var(--card);color:var(--ink);cursor:pointer;white-space:nowrap}
+button[aria-pressed=true]{background:var(--card-y);border-color:var(--card-y);color:#10261b}
+main{padding:0 16px 40px}
+h2{display:flex;align-items:center;gap:8px;font-size:1rem;margin:22px 0 8px}
+h2 img{width:26px;height:26px;object-fit:contain}
+.m{display:grid;grid-template-columns:1fr 92px 1fr;align-items:center;gap:8px;background:var(--card);padding:14px 10px;border-bottom:1px solid var(--line);text-align:center}
+.t img{width:44px;height:44px;object-fit:contain;display:block;margin:0 auto 6px}
+.t{font-size:.85rem;font-weight:600}
+.s b{display:block;font-size:1.3rem;font-weight:800}
+.s small{color:var(--mute)}
+.live small{color:#e5383b;font-weight:800}
+.w{grid-column:1/-1;justify-self:center;background:var(--pitch);color:#fff;padding:7px 18px;border-radius:99px;text-decoration:none;font-size:.85rem}
+p{padding:40px 0;text-align:center;color:var(--mute)}
+.key{display:flex;gap:8px;padding:14px 16px 0}.key input{flex:1;min-width:0;font:inherit;padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.w{border:0;cursor:pointer;color:#fff}
+#watch{padding:14px 16px}#sources{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+#player iframe{width:100%;aspect-ratio:16/9;border:0;border-radius:12px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><div class="wrap"><h1>كورة بلس لايف</h1>مواعيد ونتائج المباريات لحظة بلحظة</div></header>
+<form class="wrap key" id="form"><input id="key" type="password" autocomplete="off" placeholder="الصق مفتاح RapidAPI هنا" aria-label="مفتاح RapidAPI"><button>جلب المباريات</button></form>
+<nav class="wrap" id="tabs"></nav>
+<section class="wrap" id="watch" hidden><button id="back">رجوع للمباريات</button><h2 id="title"></h2><div id="sources"></div><div id="player"></div></section>
+<main class="wrap" id="list"><p>الصق المفتاح ثم اضغط «جلب المباريات»</p></main>
+<script>
+// روابط المشاهدة الرسمية فقط (الناقل الحاصل على الحقوق أو قناة البطولة الرسمية)
+// مثال: 'الدوري المصري': 'https://الرابط-الرسمي'
+// المصادر الرسمية لكل دوري أو مباراة ('فريق|فريق'). روابط يوتيوب الرسمية تعمل داخل الصفحة والباقي يفتح في تبويب جديد
+// مثال: 'الأهلي|الزمالك': [{name:'القناة الرسمية', url:'https://www.youtube.com/watch?v=VIDEO_ID'}]
+const WATCH = {};
+const TABS = {live:'مباشر', today:'اليوم', tomorrow:'غدًا', next:'القادمة', done:'المنتهية'};
+let tab = 'today', data = [];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const day = d => new Date(d).setHours(0,0,0,0);
+function group(m){
+  if (m.status === 'live') return 'live';
+  if (m.time*1000 < Date.now() - 2.5*36e5) return 'done';
+  const diff = Math.round((day(m.time*1000) - day(Date.now()))/864e5);
+  return diff <= 0 ? 'today' : diff === 1 ? 'tomorrow' : 'next';
+}
+const img = u => u ? `<img src="${esc(u)}" alt="" loading="lazy" onerror="this.remove()">` : '';
+function card(m){
+  const g = group(m), d = new Date(m.time*1000);
+  const time = d.toLocaleTimeString('ar-EG',{hour:'numeric',minute:'2-digit'});
+  const score = g === 'live' || g === 'done';
+  const label = g === 'live' ? 'مباشر الآن' : g === 'done' ? 'انتهت' : g === 'next' ? d.toLocaleDateString('ar-EG',{day:'numeric',month:'long'}) : time;
+  const id = data.indexOf(m);
+  return `<article class="m"><div class="t">${img(m.hl)}${esc(m.home)}</div>
+  <div class="s ${g}"><b>${score ? `<bdi>${esc(m.hs||0)}</bdi> - <bdi>${esc(m.as||0)}</bdi>` : 'VS'}</b><small>${label}</small></div>
+  <div class="t">${img(m.al)}${esc(m.away)}</div>
+  ${g !== 'done' ? `<button class="w" data-watch="${id}">صفحة المشاهدة</button>` : ''}</article>`;
+}
+function render(){
+  tabs.innerHTML = Object.entries(TABS).map(([k,v]) => `<button data-k="${k}" aria-pressed="${k===tab}">${v} (${data.filter(m=>group(m)===k).length})</button>`).join('');
+  const rows = data.filter(m => group(m) === tab).sort((a,b) => tab === 'done' ? b.time-a.time : a.time-b.time);
+  const leagues = Object.groupBy ? Object.groupBy(rows, m => m.league) : rows.reduce((o,m) => ((o[m.league] ||= []).push(m), o), {});
+  list.innerHTML = Object.entries(leagues).map(([n,ms]) => `<h2>${img(ms[0].ll)}${esc(n)}</h2>${ms.map(card).join('')}`).join('') || '<p>لا توجد مباريات في هذا القسم الآن</p>';
+}
+tabs.onclick = e => { const b = e.target.closest('button'); if (b) { tab = b.dataset.k; render(); } };
+const AR = {
+ // الدوريات
+ 'Premier League':'الدوري الإنجليزي الممتاز','La Liga':'الدوري الإسباني','Serie A':'الدوري الإيطالي',
+ 'Bundesliga':'الدوري الألماني','Ligue 1':'الدوري الفرنسي','UEFA Champions League':'دوري أبطال أوروبا',
+ 'Champions League':'دوري أبطال أوروبا','Europa League':'الدوري الأوروبي','Egyptian Premier League':'الدوري المصري',
+ 'Saudi Pro League':'دوري روشن السعودي','CAF Champions League':'دوري أبطال أفريقيا',
+ // الفرق (أضف ما تحتاجه)
+ 'Al Ahly':'الأهلي','Zamalek':'الزمالك','Pyramids':'بيراميدز','Al Hilal':'الهلال','Al Nassr':'النصر','Al Ittihad':'الاتحاد',
+ 'Manchester United':'مانشستر يونايتد','Manchester City':'مانشستر سيتي','Liverpool':'ليفربول','Arsenal':'أرسنال',
+ 'Chelsea':'تشيلسي','Tottenham':'توتنهام','Aston Villa':'أستون فيلا','Newcastle United':'نيوكاسل',
+ 'Real Madrid':'ريال مدريد','Barcelona':'برشلونة','Atletico Madrid':'أتلتيكو مدريد',
+ 'Juventus':'يوفنتوس','Inter':'إنتر','AC Milan':'ميلان','Napoli':'نابولي','Roma':'روما',
+ 'Bayern Munich':'بايرن ميونخ','Borussia Dortmund':'بوروسيا دورتموند','Paris Saint-Germain':'باريس سان جيرمان','Marseille':'مارسيليا'
+};
+const ar = n => AR[n] || n || '';
+const HOST = 'football-live-streaming-api.p.rapidapi.com';
+const keyBox = document.getElementById('key');
+try { keyBox.value = sessionStorage.getItem('rk') || ''; } catch {}
+let busy = false;
+async function load(){
+  const k = keyBox.value.trim();
+  if (!k || busy) return;
+  busy = true;
+  if (!data.length) list.innerHTML = '<p>جارٍ تحميل المباريات…</p>';
+  try {
+    const all = [];
+    for (let page = 1; page <= 3; page++) {
+      const r = await fetch(`https://${HOST}/matches?page=${page}`, {headers:{'x-rapidapi-host':HOST,'x-rapidapi-key':k}});
+      if (!r.ok) throw r.status;
+      const d = await r.json();
+      for (const m of d.matches || []) all.push({time:+m.match_time, status:m.match_status,
+        home:ar(m.home_team_name), away:ar(m.away_team_name), hl:m.home_team_logo, al:m.away_team_logo,
+        hs:m.homeTeamScore, as:m.awayTeamScore, league:ar(m.league_name), ll:m.league_logo});
+      if (!d.pagination?.hasNext) break;
+    }
+    data = all; render();
+    try { sessionStorage.setItem('rk', k); } catch {}
+  } catch (e) {
+    if (!data.length) list.innerHTML = `<p>تعذر التحميل (${esc(e.message || e)}). راجع المفتاح والاشتراك في الـ API.</p>`;
+  } finally { busy = false; }
+}
+document.getElementById('form').onsubmit = e => { e.preventDefault(); data = []; load(); };
+const $ = i => document.getElementById(i);
+const yt = u => (u.match(/(?:youtube\.com\/(?:watch\?v=|live\/|embed\/)|youtu\.be\/)([\w-]{11})/) || [])[1];
+function show(on){ for (const i of ['form','tabs','list']) $(i).hidden = on; $('watch').hidden = !on; }
+function play(s){
+  const id = yt(s.url);
+  $('player').innerHTML = id ? `<iframe src="https://www.youtube.com/embed/${id}?autoplay=1" allow="autoplay; fullscreen; encrypted-media" allowfullscreen></iframe>`
+    : `<p><a class="w" href="${esc(s.url)}" target="_blank" rel="noopener">افتح ${esc(s.name)}</a></p>`;
+}
+list.addEventListener('click', e => {
+  const b = e.target.closest('[data-watch]'); if (!b) return;
+  const m = data[b.dataset.watch], src = WATCH[`${m.home}|${m.away}`] || WATCH[m.league] || [];
+  $('title').textContent = `${m.home} VS ${m.away}`;
+  $('sources').innerHTML = src.map((s,i) => `<button data-i="${i}" aria-pressed="${!i}">${esc(s.name)}</button>`).join('');
+  $('sources').onclick = ev => { const x = ev.target.closest('button'); if (!x) return;
+    for (const c of $('sources').children) c.setAttribute('aria-pressed', c === x); play(src[x.dataset.i]); };
+  if (src.length) play(src[0]); else $('player').innerHTML = '<p>لا يوجد مصدر رسمي مضاف لهذه المباراة بعد</p>';
+  show(true); scrollTo(0,0);
+});
+$('back').onclick = () => { $('player').innerHTML = ''; show(false); };
+load(); setInterval(load, 6e5);
+</script>
+</body>
+</html>
