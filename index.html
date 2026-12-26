@@ -4,6 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>كورة بلس لايف | مواعيد ونتائج المباريات</title>
 <link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;600;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1"></script>
 <style>
 :root{--bg:#eef3ef;--card:#fff;--ink:#10261b;--mute:#5d7266;--pitch:#0b5d3b;--card-y:#ffd23f;--line:#d5e0d8;color-scheme:light}
 @media(prefers-color-scheme:dark){:root{--bg:#081710;--card:#10241a;--ink:#eef6f0;--mute:#94ab9e;--line:#1f3a2b;color-scheme:dark}}
@@ -24,11 +25,11 @@ h2 img{width:26px;height:26px;object-fit:contain}
 .s b{display:block;font-size:1.3rem;font-weight:800}
 .s small{color:var(--mute)}
 .live small{color:#e5383b;font-weight:800}
-.w{grid-column:1/-1;justify-self:center;background:var(--pitch);color:#fff;padding:7px 18px;border-radius:99px;text-decoration:none;font-size:.85rem}
+.w{grid-column:1/-1;justify-self:center;background:var(--pitch);color:#fff;padding:7px 18px;border-radius:99px;text-decoration:none;font-size:.85rem;border:0;cursor:pointer}
 p{padding:40px 0;text-align:center;color:var(--mute)}
 .key{display:flex;gap:8px;padding:14px 16px 0}.key input{flex:1;min-width:0;font:inherit;padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
-.w{border:0;cursor:pointer;color:#fff}
 #watch{padding:14px 16px}#sources{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+#player video{width:100%;aspect-ratio:16/9;border:0;border-radius:12px;background:#000}
 #player iframe{width:100%;aspect-ratio:16/9;border:0;border-radius:12px}
 [hidden]{display:none!important}
 </style>
@@ -83,8 +84,6 @@ const AR = {
 };
 const ar = n => AR[n] || n || '';
 const HOST = 'football-live-streaming-api.p.rapidapi.com';
-// سيرفر البثوث (نفس السيرفر اللي بترد منه البثوث)
-const STREAM_HOST = '/api'; // غيّره لرابط سيرفرك لو مختلف
 const keyBox = document.getElementById('key');
 try { keyBox.value = sessionStorage.getItem('rk') || ''; } catch {}
 let busy = false;
@@ -99,9 +98,20 @@ async function load(){
       const r = await fetch(`https://${HOST}/matches?page=${page}`, {headers:{'x-rapidapi-host':HOST,'x-rapidapi-key':k}});
       if (!r.ok) throw r.status;
       const d = await r.json();
-      for (const m of d.matches || []) all.push({id:m.match_id, time:+m.match_time, status:m.match_status,
-        home:ar(m.home_team_name), away:ar(m.away_team_name), hl:m.home_team_logo, al:m.away_team_logo,
-        hs:m.homeTeamScore, as:m.awayTeamScore, league:ar(m.league_name), ll:m.league_logo});
+      for (const m of d.matches || []) all.push({
+        id: m.match_id,
+        time: +m.match_time,
+        status: m.match_status,
+        home: ar(m.home_team_name),
+        away: ar(m.away_team_name),
+        hl: m.home_team_logo,
+        al: m.away_team_logo,
+        hs: m.homeTeamScore,
+        as: m.awayTeamScore,
+        league: ar(m.league_name),
+        ll: m.league_logo,
+        servers: m.servers || []
+      });
       if (!d.pagination?.hasNext) break;
     }
     data = all; render();
@@ -112,38 +122,91 @@ async function load(){
 }
 document.getElementById('form').onsubmit = e => { e.preventDefault(); data = []; load(); };
 const $ = i => document.getElementById(i);
-const yt = u => (u.match(/(?:youtube\.com\/(?:watch\?v=|live\/|embed\/)|youtu\.be\/)([\w-]{11})/) || [])[1];
 function show(on){ for (const i of ['form','tabs','list']) $(i).hidden = on; $('watch').hidden = !on; }
-function play(s){
-  const id = yt(s.url);
-  $('player').innerHTML = id ? `<iframe src="https://www.youtube.com/embed/${id}?autoplay=1" allow="autoplay; fullscreen; encrypted-media" allowfullscreen></iframe>`
-    : `<p><a class="w" href="${esc(s.url)}" target="_blank" rel="noopener">افتح ${esc(s.name)}</a></p>`;
+
+let currentHls = null;
+function playStream(server){
+  const player = $('player');
+  if (currentHls) { currentHls.destroy(); currentHls = null; }
+  player.innerHTML = '';
+
+  const url = server.url;
+  const type = server.type || 'direct';
+
+  // YouTube link
+  const ytMatch = url.match(/(?:youtube\.com\/(?:watch\?v=|live\/|embed\/)|youtu\.be\/)([\w-]{11})/);
+  if (ytMatch) {
+    player.innerHTML = `<iframe src="https://www.youtube.com/embed/${ytMatch[1]}?autoplay=1" allow="autoplay; fullscreen; encrypted-media" allowfullscreen></iframe>`;
+    return;
+  }
+
+  // HLS / m3u8
+  if (url.includes('.m3u8') || type === 'referer') {
+    const video = document.createElement('video');
+    video.controls = true;
+    video.autoplay = true;
+    player.appendChild(video);
+
+    if (window.Hls && Hls.isSupported()) {
+      const hls = new Hls({
+        xhrSetup: (xhr) => {
+          if (server.header?.['user-agent']) {
+            xhr.setRequestHeader('User-Agent', server.header['user-agent']);
+          }
+          if (server.header?.referer) {
+            xhr.setRequestHeader('Referer', server.header.referer);
+          }
+        }
+      });
+      hls.loadSource(url);
+      hls.attachMedia(video);
+      hls.on(Hls.Events.MANIFEST_PARSED, () => video.play());
+      currentHls = hls;
+    } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
+      video.src = url;
+    } else {
+      player.innerHTML = `<p><a class="w" href="${esc(url)}" target="_blank" rel="noopener">افتح البث في تبويب جديد</a></p>`;
+    }
+    return;
+  }
+
+  // Other types (FLV, DRM, etc.) → open in new tab
+  player.innerHTML = `<p><a class="w" href="${esc(url)}" target="_blank" rel="noopener">افتح ${esc(server.name || 'البث')} في تبويب جديد</a></p>`;
 }
-// سحب البثوث من السيرفر حسب بيانات المباراة
-async function getStreams(m){
-  try {
-    const q = new URLSearchParams({match_id: m.id || '', home: m.home, away: m.away, league: m.league});
-    const r = await fetch(`${STREAM_HOST}/streams?${q}`);
-    if (!r.ok) return [];
-    const d = await r.json();
-    // المتوقع: { streams: [{name, url}, ...] } أو مصفوفة مباشرة
-    return Array.isArray(d) ? d : (d.streams || []);
-  } catch { return []; }
-}
-list.addEventListener('click', async e => {
+
+list.addEventListener('click', e => {
   const b = e.target.closest('[data-watch]'); if (!b) return;
   const m = data[b.dataset.watch];
+  const servers = m.servers || [];
   $('title').textContent = `${m.home} VS ${m.away}`;
-  $('player').innerHTML = '<p>جارٍ جلب البثوث…</p>';
-  $('sources').innerHTML = '';
+
+  if (!servers.length) {
+    $('sources').innerHTML = '';
+    $('player').innerHTML = '<p>لا يوجد مصدر بث متاح لهذه المباراة</p>';
+    show(true); scrollTo(0,0);
+    return;
+  }
+
+  $('sources').innerHTML = servers.map((s,i) =>
+    `<button data-i="${i}" aria-pressed="${!i}">${esc(s.name || ('Server ' + (i+1)))}</button>`
+  ).join('');
+
+  $('sources').onclick = ev => {
+    const x = ev.target.closest('button'); if (!x) return;
+    for (const c of $('sources').children) c.setAttribute('aria-pressed', c === x);
+    playStream(servers[+x.dataset.i]);
+  };
+
+  playStream(servers[0]);
   show(true); scrollTo(0,0);
-  const src = await getStreams(m);
-  $('sources').innerHTML = src.map((s,i) => `<button data-i="${i}" aria-pressed="${!i}">${esc(s.name || ('مصدر '+(i+1)))}</button>`).join('');
-  $('sources').onclick = ev => { const x = ev.target.closest('button'); if (!x) return;
-    for (const c of $('sources').children) c.setAttribute('aria-pressed', c === x); play(src[x.dataset.i]); };
-  if (src.length) play(src[0]); else $('player').innerHTML = '<p>لا يوجد مصدر بث متاح لهذه المباراة</p>';
 });
-$('back').onclick = () => { $('player').innerHTML = ''; show(false); };
+
+$('back').onclick = () => {
+  if (currentHls) { currentHls.destroy(); currentHls = null; }
+  $('player').innerHTML = '';
+  show(false);
+};
+
 load(); setInterval(load, 6e5);
 </script>
 </body>
