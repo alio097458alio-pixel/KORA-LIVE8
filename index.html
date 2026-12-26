@@ -6,156 +6,59 @@
 <link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;600;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/hls.js@1"></script>
 <style>
-:root{
-  --bg:#070b09; --bg2:#0b120e; --card:#101a14; --card2:#16241c; --card3:#1c2e23;
-  --ink:#f0f7f2; --mute:#8fa89a; --pitch:#0f7a4a; --pitch2:#0a5634;
-  --accent:#e8c14a; --accent2:#f5d76e; --line:#1e3327; --line2:#274233;
-  --danger:#e63946; --danger2:#ff5a67; --radius:14px; --shadow:0 6px 24px rgba(0,0,0,.45);
-  --shadow-accent:0 6px 24px rgba(232,193,74,.25); color-scheme:dark;
-}
-*{box-sizing:border-box;margin:0;padding:0}
-html{scroll-behavior:smooth}
-body{
-  font-family:Alexandria,Tahoma,sans-serif;background:var(--bg);color:var(--ink);
-  min-height:100vh;line-height:1.55;
-  background-image:
-    radial-gradient(circle at 15% 0%,rgba(15,122,74,.18),transparent 55%),
-    radial-gradient(circle at 85% 100%,rgba(232,193,74,.10),transparent 55%),
-    linear-gradient(180deg,var(--bg),var(--bg2));
-}
-header{
-  background:linear-gradient(135deg,var(--pitch) 0%,var(--pitch2) 60%,#063d24 100%);
-  color:#fff;padding:32px 16px 26px;border-bottom:3px solid var(--accent);
-  position:relative;overflow:hidden;
-}
-.wrap{max-width:940px;margin:auto;position:relative;z-index:1}
-h1{font-size:clamp(1.6rem,5.5vw,2.5rem);font-weight:800;display:flex;align-items:center;gap:12px}
-h1 .ball{animation:spin 9s linear infinite}
-@keyframes spin{to{transform:rotate(360deg)}}
+:root{--bg:#070b09;--bg2:#0b120e;--card:#101a14;--card2:#16241c;--card3:#1c2e23;--ink:#f0f7f2;--mute:#8fa89a;--pitch:#0f7a4a;--pitch2:#0a5634;--accent:#e8c14a;--accent2:#f5d76e;--line:#1e3327;--line2:#274233;--danger:#e63946;--danger2:#ff5a67;--radius:14px;--shadow:0 6px 24px rgba(0,0,0,.45);--shadow-accent:0 6px 24px rgba(232,193,74,.25);color-scheme:dark}
+*{box-sizing:border-box;margin:0;padding:0}html{scroll-behavior:smooth}body{font-family:Alexandria,Tahoma,sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;line-height:1.55;background-image:radial-gradient(circle at 15% 0%,rgba(15,122,74,.18),transparent 55%),radial-gradient(circle at 85% 100%,rgba(232,193,74,.10),transparent 55%),linear-gradient(180deg,var(--bg),var(--bg2))}
+header{background:linear-gradient(135deg,var(--pitch) 0%,var(--pitch2) 60%,#063d24 100%);color:#fff;padding:32px 16px 26px;border-bottom:3px solid var(--accent)}
+.wrap{max-width:940px;margin:auto}
+h1{font-size:clamp(1.6rem,5.5vw,2.5rem);font-weight:800;display:flex;align-items:center;gap:12px}h1 .ball{animation:spin 9s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
 .sub{color:#b8e0c8;font-size:.92rem;margin-top:8px}
-nav{
-  display:flex;gap:8px;padding:16px;overflow-x:auto;position:sticky;top:0;
-  background:rgba(7,11,9,.92);backdrop-filter:blur(14px);
-  border-bottom:1px solid var(--line);z-index:10;
-}
-button{
-  font:inherit;font-weight:600;padding:10px 20px;border:1px solid var(--line2);
-  border-radius:99px;background:var(--card);color:var(--ink);cursor:pointer;
-  white-space:nowrap;transition:all .25s;font-size:.88rem;
-}
-button:hover{border-color:var(--accent);transform:translateY(-1px)}
-button[aria-pressed=true]{
-  background:linear-gradient(135deg,var(--accent),var(--accent2));
-  border-color:var(--accent);color:#0a0f0d;font-weight:700;
-  box-shadow:var(--shadow-accent);
-}
+nav{display:flex;gap:8px;padding:16px;overflow-x:auto;position:sticky;top:0;background:rgba(7,11,9,.92);backdrop-filter:blur(14px);border-bottom:1px solid var(--line);z-index:10}
+button{font:inherit;font-weight:600;padding:10px 20px;border:1px solid var(--line2);border-radius:99px;background:var(--card);color:var(--ink);cursor:pointer;white-space:nowrap;transition:all .25s;font-size:.88rem}
+button:hover{border-color:var(--accent);transform:translateY(-1px)}button[aria-pressed=true]{background:linear-gradient(135deg,var(--accent),var(--accent2));border-color:var(--accent);color:#0a0f0d;font-weight:700;box-shadow:var(--shadow-accent)}
 main{padding:0 16px 60px}
-h2{
-  display:flex;align-items:center;gap:10px;font-size:1rem;margin:28px 0 14px;
-  color:var(--accent);font-weight:700;padding-bottom:10px;
-  border-bottom:2px solid var(--line2);
-}
-h2 img{width:30px;height:30px;object-fit:contain}
-h2 .badge{margin-right:auto}
-.m{
-  display:grid;grid-template-columns:1fr 116px 1fr;align-items:center;gap:12px;
-  background:linear-gradient(135deg,var(--card),var(--card2));
-  padding:18px 16px;border:1px solid var(--line);border-radius:var(--radius);
-  margin-bottom:10px;text-align:center;transition:all .28s;position:relative;overflow:hidden;
-}
-.m::before{
-  content:'';position:absolute;top:0;right:0;width:4px;height:100%;
-  background:linear-gradient(180deg,var(--accent),transparent);opacity:0;transition:opacity .28s;
-}
-.m:hover{border-color:var(--accent);transform:translateY(-3px);box-shadow:var(--shadow)}
-.m:hover::before{opacity:1}
+h2{display:flex;align-items:center;gap:10px;font-size:1rem;margin:28px 0 14px;color:var(--accent);font-weight:700;padding-bottom:10px;border-bottom:2px solid var(--line2)}
+h2 img{width:30px;height:30px;object-fit:contain}h2 .badge{margin-right:auto}
+.m{display:grid;grid-template-columns:1fr 116px 1fr;align-items:center;gap:12px;background:linear-gradient(135deg,var(--card),var(--card2));padding:18px 16px;border:1px solid var(--line);border-radius:var(--radius);margin-bottom:10px;text-align:center;transition:all .28s;position:relative;overflow:hidden}
+.m::before{content:'';position:absolute;top:0;right:0;width:4px;height:100%;background:linear-gradient(180deg,var(--accent),transparent);opacity:0;transition:opacity .28s}
+.m:hover{border-color:var(--accent);transform:translateY(-3px);box-shadow:var(--shadow)}.m:hover::before{opacity:1}
 .m.live-match{border-color:rgba(230,57,70,.5);background:linear-gradient(135deg,var(--card),#1a1214)}
 .m.live-match::before{background:linear-gradient(180deg,var(--danger),transparent);opacity:1}
-.t img{
-  width:48px;height:48px;object-fit:contain;display:block;margin:0 auto 8px;
-  filter:drop-shadow(0 3px 6px rgba(0,0,0,.5));transition:transform .28s;
-}
-.m:hover .t img{transform:scale(1.08)}
-.t{font-size:.86rem;font-weight:600;line-height:1.4}
+.t img{width:48px;height:48px;object-fit:contain;display:block;margin:0 auto 8px;filter:drop-shadow(0 3px 6px rgba(0,0,0,.5));transition:transform .28s}
+.m:hover .t img{transform:scale(1.08)}.t{font-size:.86rem;font-weight:600;line-height:1.4}
 .s b{display:block;font-size:1.45rem;font-weight:800;color:var(--accent);letter-spacing:-.5px}
 .s small{color:var(--mute);font-size:.76rem;display:block;margin-top:5px}
-.live small{color:var(--danger2);font-weight:800;animation:pulse 1.4s infinite}
-@keyframes pulse{50%{opacity:.55}}
-.w{
-  grid-column:1/-1;justify-self:center;margin-top:12px;
-  background:linear-gradient(135deg,var(--pitch),var(--pitch2));color:#fff;
-  padding:9px 26px;border-radius:99px;font-size:.85rem;border:0;cursor:pointer;
-  font-weight:700;transition:all .25s;
-}
+.live small{color:var(--danger2);font-weight:800;animation:pulse 1.4s infinite}@keyframes pulse{50%{opacity:.55}}
+.w{grid-column:1/-1;justify-self:center;margin-top:12px;background:linear-gradient(135deg,var(--pitch),var(--pitch2));color:#fff;padding:9px 26px;border-radius:99px;font-size:.85rem;border:0;cursor:pointer;font-weight:700;transition:all .25s}
 .w:hover{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#0a0f0d}
-.meta{
-  grid-column:1/-1;font-size:.74rem;color:var(--mute);margin-top:10px;
-  padding-top:10px;border-top:1px dashed var(--line2);line-height:1.7;
-  display:flex;flex-wrap:wrap;justify-content:center;gap:6px;
-}
-.meta .channel{
-  background:var(--card3);padding:3px 10px;border-radius:6px;
-  font-weight:600;color:var(--accent);
-}
-.meta .commentator{
-  background:rgba(15,122,74,.25);padding:3px 10px;border-radius:6px;
-  font-weight:600;color:#9fe0bd;
-}
-.meta .league{
-  background:rgba(232,193,74,.15);padding:3px 10px;border-radius:6px;
-  font-weight:600;color:var(--accent2);
-}
+.meta{grid-column:1/-1;font-size:.74rem;color:var(--mute);margin-top:10px;padding-top:10px;border-top:1px dashed var(--line2);line-height:1.7;display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+.meta .channel{background:var(--card3);padding:3px 10px;border-radius:6px;font-weight:600;color:var(--accent)}
+.meta .commentator{background:rgba(15,122,74,.25);padding:3px 10px;border-radius:6px;font-weight:600;color:#9fe0bd}
+.meta .league{background:rgba(232,193,74,.15);padding:3px 10px;border-radius:6px;font-weight:600;color:var(--accent2)}
 p{padding:40px 0;text-align:center;color:var(--mute)}
-#watch{padding:18px 16px 50px}
-#watch .top{display:flex;align-items:center;gap:12px;margin-bottom:18px;flex-wrap:wrap}
-#back{background:var(--card);border:1px solid var(--line2)}
-#title{color:var(--accent);font-size:1.15rem;font-weight:700;flex:1;min-width:200px}
-#sources{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
-#sources button{font-size:.82rem;padding:8px 16px}
+#watch{padding:18px 16px 50px}#watch .top{display:flex;align-items:center;gap:12px;margin-bottom:18px;flex-wrap:wrap}
+#back{background:var(--card);border:1px solid var(--line2)}#title{color:var(--accent);font-size:1.15rem;font-weight:700;flex:1;min-width:200px}
+#sources{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}#sources button{font-size:.82rem;padding:8px 16px}
 #sources button[aria-pressed=true]{background:linear-gradient(135deg,var(--pitch),var(--pitch2));border-color:var(--pitch);color:#fff}
 #player video{width:100%;aspect-ratio:16/9;border-radius:var(--radius);background:#000}
 #player iframe{width:100%;aspect-ratio:16/9;border:0;border-radius:var(--radius)}
 .badge{display:inline-block;font-size:.66rem;padding:3px 9px;border-radius:6px;background:var(--pitch);color:#fff;font-weight:700}
-.badge.live{background:var(--danger);animation:pulse 1.5s infinite}
-.badge.done{background:var(--mute);color:#0a0f0d}
+.badge.live{background:var(--danger);animation:pulse 1.5s infinite}.badge.done{background:var(--mute);color:#0a0f0d}
 .badge.top{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#0a0f0d}
 .loading{display:flex;flex-direction:column;align-items:center;gap:16px;padding:60px 0}
 .spinner{width:40px;height:40px;border:3px solid var(--line2);border-top-color:var(--accent);border-radius:50%;animation:spin 1s linear infinite}
 footer{text-align:center;padding:28px 16px;color:var(--mute);font-size:.78rem;border-top:1px solid var(--line);margin-top:24px}
 [hidden]{display:none!important}
-@media(max-width:560px){
-  .m{grid-template-columns:1fr 96px 1fr;padding:14px 10px;gap:8px}
-  .t img{width:40px;height:40px}.t{font-size:.8rem}.s b{font-size:1.2rem}
-}
+@media(max-width:560px){.m{grid-template-columns:1fr 96px 1fr;padding:14px 10px;gap:8px}.t img{width:40px;height:40px}.t{font-size:.8rem}.s b{font-size:1.2rem}}
 </style>
 </head>
 <body>
-<header>
-  <div class="wrap">
-    <h1><span class="ball">⚽</span> كورة بلس لايف</h1>
-    <div class="sub">بث مباشر احترافي · جميع الدوريات · قنوات عربية</div>
-  </div>
-</header>
-
+<header><div class="wrap"><h1><span class="ball">⚽</span> كورة بلس لايف</h1><div class="sub">بث مباشر احترافي · جميع الدوريات · قنوات عربية</div></div></header>
 <nav class="wrap" id="tabs"></nav>
-
-<section class="wrap" id="watch" hidden>
-  <div class="top">
-    <button id="back">← رجوع</button>
-    <h2 id="title"></h2>
-  </div>
-  <div id="sources"></div>
-  <div id="player"></div>
-</section>
-
-<main class="wrap" id="list">
-  <div class="loading"><div class="spinner"></div><p>جارٍ تحميل المباريات…</p></div>
-</main>
-
+<section class="wrap" id="watch" hidden><div class="top"><button id="back">← رجوع</button><h2 id="title"></h2></div><div id="sources"></div><div id="player"></div></section>
+<main class="wrap" id="list"><div class="loading"><div class="spinner"></div><p>جارٍ تحميل المباريات…</p></div></main>
 <footer>© كورة بلس لايف</footer>
 
 <script type="module">
-// ==================== Firebase ====================
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
 import { getAuth } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
 import { getDatabase, ref, get, set, remove } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-database.js";
@@ -172,11 +75,9 @@ const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getDatabase(app);
 
-// ==================== API ====================
 const API_KEY = 'f21513f461mshbb73f8a3498b762p1c3613jsnf7e9a449c881';
 const HOST = 'football-live-streaming-api.p.rapidapi.com';
 
-// ==================== إعدادات ====================
 const CACHE_TTL = 8 * 60 * 1000;
 const CACHE_PATH = 'cache/matches';
 const TABS = {top:'أهم المباريات', today:'اليوم', tomorrow:'غدًا', next:'القادمة', done:'المنتهية'};
@@ -184,7 +85,7 @@ let tab = 'top', data = [];
 const $ = i => document.getElementById(i);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 
-// ==================== ترجمة ====================
+// ===== ترجمة =====
 const AR = {
   'Premier League':'الدوري الإنجليزي الممتاز','La Liga':'الدوري الإسباني','Serie A':'الدوري الإيطالي',
   'Bundesliga':'الدوري الألماني','Ligue 1':'الدوري الفرنسي','UEFA Champions League':'دوري أبطال أوروبا',
@@ -215,35 +116,22 @@ const AR = {
   'Crystal Palace':'كريستال بالاس','West Ham':'وست هام','Everton':'إيفرتون',
   'Fulham':'فولهام','Brentford':'برينتفورد','Brighton':'برايتون','Wolves':'وولفرهامبتون',
   'Leicester City':'ليستر سيتي','Ipswich Town':'إيبسويتش','Southampton':'ساوثهامبتون',
-  'Bournemouth':'بورنموث','Aston Villa':'أستون فيلا'
+  'Bournemouth':'بورنموث'
 };
 const ar = n => AR[n] || n || '';
 
-// ==================== قنوات ====================
+// ===== قنوات =====
 const CHANNEL_MAP = {
-  'beIN SPORTS HD 1':{lang:'ar',flag:'🇶🇦',p:100},
-  'beIN Sports HD2':{lang:'ar',flag:'🇶🇦',p:100},
-  'beIN Sports 3 HD':{lang:'ar',flag:'🇶🇦',p:95},
-  'beIN Sports 4 HD':{lang:'ar',flag:'🇶🇦',p:95},
-  'beIN Sports 5 HD':{lang:'ar',flag:'🇶🇦',p:90},
-  'beIN Sports 6 HD':{lang:'ar',flag:'🇶🇦',p:90},
-  'beIN SPORTS HD 9':{lang:'ar',flag:'🇶🇦',p:85},
-  'Starzplay':{lang:'ar',flag:'🇦🇪',p:85},
-  'شاهد - Shahid VIP':{lang:'ar',flag:'🇸🇦',p:85},
-  'تطبيق ثمانية':{lang:'ar',flag:'🇸🇦',p:80},
-  'أون سبورت':{lang:'ar',flag:'🇪🇬',p:90},
-  'ON Sport':{lang:'ar',flag:'🇪🇬',p:90},
-  'أبو ظبي الرياضية':{lang:'ar',flag:'🇦🇪',p:85},
-  'AD Sports':{lang:'ar',flag:'🇦🇪',p:85},
-  'الرياضية المغربية':{lang:'ar',flag:'🇲🇦',p:80},
-  'الكأس':{lang:'ar',flag:'🇶🇦',p:85},
-  'Al Kass':{lang:'ar',flag:'🇶🇦',p:85},
-  'السعودية الرياضية':{lang:'ar',flag:'🇸🇦',p:85},
-  'SSC':{lang:'ar',flag:'🇸🇦',p:85},
-  'Sky Sports':{lang:'en',flag:'🇬🇧',p:70},
-  'BT Sport':{lang:'en',flag:'🇬🇧',p:65},
-  'Movistar':{lang:'es',flag:'🇪🇸',p:60},
-  'DAZN':{lang:'it',flag:'🇮🇹',p:60}
+  'beIN SPORTS HD 1':{lang:'ar',flag:'🇶🇦',p:100},'beIN Sports HD2':{lang:'ar',flag:'🇶🇦',p:100},
+  'beIN Sports 3 HD':{lang:'ar',flag:'🇶🇦',p:95},'beIN Sports 4 HD':{lang:'ar',flag:'🇶🇦',p:95},
+  'beIN Sports 5 HD':{lang:'ar',flag:'🇶🇦',p:90},'Starzplay':{lang:'ar',flag:'🇦🇪',p:85},
+  'شاهد - Shahid VIP':{lang:'ar',flag:'🇸🇦',p:85},'أون سبورت':{lang:'ar',flag:'🇪🇬',p:90},
+  'ON Sport':{lang:'ar',flag:'🇪🇬',p:90},'أبو ظبي الرياضية':{lang:'ar',flag:'🇦🇪',p:85},
+  'AD Sports':{lang:'ar',flag:'🇦🇪',p:85},'الرياضية المغربية':{lang:'ar',flag:'🇲🇦',p:80},
+  'الكأس':{lang:'ar',flag:'🇶🇦',p:85},'Al Kass':{lang:'ar',flag:'🇶🇦',p:85},
+  'السعودية الرياضية':{lang:'ar',flag:'🇸🇦',p:85},'SSC':{lang:'ar',flag:'🇸🇦',p:85},
+  'Sky Sports':{lang:'en',flag:'🇬🇧',p:70},'BT Sport':{lang:'en',flag:'🇬🇧',p:65},
+  'Movistar':{lang:'es',flag:'🇪🇸',p:60},'DAZN':{lang:'it',flag:'🇮🇹',p:60}
 };
 function getChannelInfo(name){
   if(!name) return {lang:'other',flag:'🏳️',p:1};
@@ -260,7 +148,7 @@ function sortByArabic(servers){
   });
 }
 
-// ==================== التاريخ ====================
+// ===== التاريخ =====
 const AR_DAYS = ['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 const AR_MONTHS = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 function fmtDate(ts){
@@ -274,15 +162,6 @@ function fmtTime(ts){
   h = h % 12 || 12;
   return `${h}:${String(m).padStart(2,'0')} ${ampm}`;
 }
-function apiDate(offsetDays = 0){
-  const d = new Date();
-  d.setDate(d.getDate() + offsetDays);
-  const dd = String(d.getDate()).padStart(2,'0');
-  const mm = String(d.getMonth() + 1).padStart(2,'0');
-  return `${dd}${mm}${d.getFullYear()}`;
-}
-
-// ==================== تحديد المجموعة ====================
 function matchGroup(m){
   if(m.status === 'live') return 'live';
   const now = Date.now();
@@ -296,7 +175,7 @@ function matchGroup(m){
   return 'next';
 }
 
-// ==================== عرض البطاقة ====================
+// ===== عرض =====
 const img = u => u ? `<img src="${esc(u)}" alt="" loading="lazy" onerror="this.src='https://via.placeholder.com/48/1e3327/8fa89a?text=?'">` : '<img src="https://via.placeholder.com/48/1e3327/8fa89a?text=?" alt="">';
 
 function card(m, isTop = false){
@@ -313,7 +192,6 @@ function card(m, isTop = false){
               : isTop ? '<span class="badge top">⭐ مهمة</span>' : '';
   const id = data.indexOf(m);
 
-  // ✅ عرض معلومات القناة والمعلق والدوري
   const channel = m.servers?.[0]?.name || '';
   const commentator = m.servers?.[0]?.commentator || '';
   const meta = [];
@@ -323,21 +201,15 @@ function card(m, isTop = false){
 
   return `<article class="m ${g==='live'?'live-match':''}">
     <div class="t">${img(m.hl)}${esc(m.home)}</div>
-    <div class="s ${g}">
-      ${badge}
-      <b>${score ? `<bdi>${esc(m.hs||0)}</bdi> - <bdi>${esc(m.as||0)}</bdi>` : 'VS'}</b>
-      <small>${label}</small>
-    </div>
+    <div class="s ${g}">${badge}<b>${score ? `<bdi>${esc(m.hs||0)}</bdi> - <bdi>${esc(m.as||0)}</bdi>` : 'VS'}</b><small>${label}</small></div>
     <div class="t">${img(m.al)}${esc(m.away)}</div>
     ${meta.length ? `<div class="meta">${meta.join('')}</div>` : ''}
     ${g !== 'done' ? `<button class="w" data-watch="${id}">📺 صفحة المشاهدة</button>` : ''}
   </article>`;
 }
 
-// ==================== الترتيب الذكي ====================
 function sortMatches(rows, currentTab){
   if(currentTab === 'done') return rows.sort((a,b) => b.time - a.time);
-  // القادمة أولاً (الأقرب وقتاً)، ثم المباشرة، ثم المنتهية
   const rank = {live:0, today:1, tomorrow:2, next:3, done:4};
   return rows.sort((a,b) => {
     const ra = rank[matchGroup(a)], rb = rank[matchGroup(b)];
@@ -346,19 +218,20 @@ function sortMatches(rows, currentTab){
   });
 }
 
-// ==================== التصيير ====================
 function render(){
   const groups = {top:[], live:[], today:[], tomorrow:[], next:[], done:[]};
   data.forEach(m => {
     groups[matchGroup(m)].push(m);
-    // ✅ أهم المباريات: التي تحتوي على قناة عربية أو دوري كبير
     const ch = m.servers?.[0]?.name || '';
     const info = getChannelInfo(ch);
-    const bigLeague = /الدوري المصري|الإنجليزي|الإسباني|الإيطالي|أبطال أوروبا|دوري أبطال/.test(m.league || '');
-    if(info.lang === 'ar' || bigLeague){
-      groups.top.push(m);
-    }
+    const bigLeague = /المصري|الإنجليزي|الإسباني|الإيطالي|أبطال أوروبا|دوري أبطال/.test(m.league || '');
+    if((info.lang === 'ar' || bigLeague) && matchGroup(m) !== 'done') groups.top.push(m);
   });
+
+  // ✅ تصفية: فقط المباريات التي لديها سيرفرات
+  for(const k of ['top','live','today','tomorrow','next']){
+    groups[k] = groups[k].filter(m => m.servers && m.servers.length > 0);
+  }
 
   $('tabs').innerHTML = Object.entries(TABS).map(([k,v]) =>
     `<button data-k="${k}" aria-pressed="${k===tab}">${v} (${groups[k]?.length || 0})</button>`
@@ -367,17 +240,12 @@ function render(){
   let rows = groups[tab] || [];
   rows = sortMatches(rows, tab);
 
-  // ✅ تصفية: فقط المباريات التي لديها سيرفرات (في التبويبات غير المنتهية)
-  if(tab !== 'done'){
-    rows = rows.filter(m => m.servers && m.servers.length > 0);
-  }
-
   if(!rows.length){
-    $('list').innerHTML = '<p>لا توجد مباريات متاحة في هذا القسم</p>';
+    $('list').innerHTML = `<p>لا توجد مباريات متاحة في هذا القسم</p>
+      <p style="font-size:.8rem;color:var(--mute)">إجمالي المباريات المحمّلة: ${data.length}</p>`;
     return;
   }
 
-  // تجميع حسب الدوري
   const leagues = rows.reduce((o,m) => ((o[m.league] ||= []).push(m), o), {});
   const sortedLeagues = Object.entries(leagues).sort(([a],[b]) => {
     const arA = a.includes('المصري') ? 0 : a.includes('عربي') ? 1 : 2;
@@ -391,25 +259,19 @@ function render(){
 }
 $('tabs').onclick = e => { const b = e.target.closest('button'); if (b) { tab = b.dataset.k; render(); } };
 
-// ==================== تحويل ====================
+// ===== تحويل =====
 function mapMatch(m){
   return {
-    id: m.match_id,
-    time: +m.match_time,
-    status: m.match_status,
-    home: ar(m.home_team_name),
-    away: ar(m.away_team_name),
-    hl: m.home_team_logo,
-    al: m.away_team_logo,
-    hs: m.homeTeamScore,
-    as: m.awayTeamScore,
-    league: ar(m.league_name),
-    ll: m.league_logo,
+    id: m.match_id, time: +m.match_time, status: m.match_status,
+    home: ar(m.home_team_name), away: ar(m.away_team_name),
+    hl: m.home_team_logo, al: m.away_team_logo,
+    hs: m.homeTeamScore, as: m.awayTeamScore,
+    league: ar(m.league_name), ll: m.league_logo,
     servers: m.servers || []
   };
 }
 
-// ==================== كاش ====================
+// ===== كاش =====
 async function readCache(){
   try{
     const snap = await get(ref(db, CACHE_PATH));
@@ -418,30 +280,30 @@ async function readCache(){
     if(!v || !v.ts || !Array.isArray(v.data)) return null;
     if(Date.now() - v.ts > CACHE_TTL){ await remove(ref(db, CACHE_PATH)); return null; }
     return v.data;
-  }catch(e){ console.warn('cache read failed', e); return null; }
+  }catch(e){ return null; }
 }
 async function writeCache(list){
   try{ await set(ref(db, CACHE_PATH), { ts: Date.now(), data: list }); }catch(e){}
 }
 
-// ==================== جلب ====================
+// ===== جلب (بدون date) =====
 let busy = false;
 async function fetchFromApi(){
   const all = [];
-  // ✅ نجلب 3 أيام: اليوم + غداً (27) + بعد غد (28)
-  const dates = [apiDate(0), apiDate(1), apiDate(2)];
-  for(const d of dates){
-    for(let page = 1; page <= 2; page++){
-      const r = await fetch(`https://${HOST}/matches?date=${d}&page=${page}`, {
-        headers: { 'x-rapidapi-host': HOST, 'x-rapidapi-key': API_KEY }
-      });
-      if(!r.ok) throw new Error('API ' + r.status);
-      const json = await r.json();
-      for(const m of json.matches || []) all.push(mapMatch(m));
-      if(!json.pagination?.hasNext) break;
+  for(let page = 1; page <= 5; page++){
+    const r = await fetch(`https://${HOST}/matches?page=${page}`, {
+      headers: { 'x-rapidapi-host': HOST, 'x-rapidapi-key': API_KEY }
+    });
+    if(!r.ok){
+      console.error('API error:', r.status);
+      throw new Error('API ' + r.status);
     }
+    const json = await r.json();
+    console.log('page', page, 'matches:', json.matches?.length, 'hasNext:', json.pagination?.hasNext);
+    for(const m of json.matches || []) all.push(mapMatch(m));
+    if(!json.pagination?.hasNext) break;
   }
-  // إزالة التكرار
+  console.log('total fetched:', all.length);
   const seen = new Set();
   return all.filter(m => { if(seen.has(m.id)) return false; seen.add(m.id); return true; });
 }
@@ -449,31 +311,21 @@ async function fetchFromApi(){
 async function load(){
   if(busy) return;
   busy = true;
-  if(!data.length){
-    $('list').innerHTML = '<div class="loading"><div class="spinner"></div><p>جارٍ تحميل المباريات…</p></div>';
-  }
+  if(!data.length) $('list').innerHTML = '<div class="loading"><div class="spinner"></div><p>جارٍ تحميل المباريات…</p></div>';
   try{
     let list = await readCache();
-    if(list && list.length){
-      data = list; render();
-      busy = false; return;
-    }
+    if(list && list.length){ data = list; render(); busy = false; return; }
     list = await fetchFromApi();
     data = list; render();
     await writeCache(list);
   }catch(e){
-    if(!data.length){
-      $('list').innerHTML = `<p>تعذر التحميل: ${esc(e.message || e)}</p>`;
-    }
+    console.error('load error:', e);
+    if(!data.length) $('list').innerHTML = `<p>تعذر التحميل: ${esc(e.message || e)}</p>`;
   }finally{ busy = false; }
 }
 
-// ==================== المشاهدة ====================
-function show(on){
-  for(const i of ['tabs','list']) $(i).hidden = on;
-  $('watch').hidden = !on;
-  document.querySelector('footer').hidden = on;
-}
+// ===== مشاهدة =====
+function show(on){ for(const i of ['tabs','list']) $(i).hidden = on; $('watch').hidden = !on; document.querySelector('footer').hidden = on; }
 let currentHls = null;
 function playStream(server){
   const player = $('player');
@@ -481,30 +333,15 @@ function playStream(server){
   player.innerHTML = '';
   const url = server.url, type = server.type || 'direct';
   const yt = url.match(/(?:youtube\.com\/(?:watch\?v=|live\/|embed\/)|youtu\.be\/)([\w-]{11})/);
-  if(yt){
-    player.innerHTML = `<iframe src="https://www.youtube.com/embed/${yt[1]}?autoplay=1" allow="autoplay;fullscreen;encrypted-media" allowfullscreen></iframe>`;
-    return;
-  }
+  if(yt){ player.innerHTML = `<iframe src="https://www.youtube.com/embed/${yt[1]}?autoplay=1" allow="autoplay;fullscreen;encrypted-media" allowfullscreen></iframe>`; return; }
   if(url.includes('.m3u8') || type === 'direct' || type === 'referer'){
-    const video = document.createElement('video');
-    video.controls = true; video.autoplay = true; video.playsInline = true;
+    const video = document.createElement('video'); video.controls = true; video.autoplay = true; video.playsInline = true;
     player.appendChild(video);
     if(window.Hls && Hls.isSupported()){
-      const hls = new Hls({
-        xhrSetup: xhr => {
-          if(server.header?.['user-agent']) xhr.setRequestHeader('User-Agent', server.header['user-agent']);
-          if(server.header?.referer) xhr.setRequestHeader('Referer', server.header.referer);
-        }
-      });
-      hls.loadSource(url);
-      hls.attachMedia(video);
-      hls.on(Hls.Events.MANIFEST_PARSED, () => video.play().catch(()=>{}));
-      currentHls = hls;
-    } else if(video.canPlayType('application/vnd.apple.mpegurl')){
-      video.src = url;
-    } else {
-      player.innerHTML = `<p><a class="w" href="${esc(url)}" target="_blank">افتح البث</a></p>`;
-    }
+      const hls = new Hls({ xhrSetup: xhr => { if(server.header?.['user-agent']) xhr.setRequestHeader('User-Agent', server.header['user-agent']); if(server.header?.referer) xhr.setRequestHeader('Referer', server.header.referer); } });
+      hls.loadSource(url); hls.attachMedia(video); hls.on(Hls.Events.MANIFEST_PARSED, () => video.play().catch(()=>{})); currentHls = hls;
+    } else if(video.canPlayType('application/vnd.apple.mpegurl')){ video.src = url; }
+    else { player.innerHTML = `<p><a class="w" href="${esc(url)}" target="_blank">افتح البث</a></p>`; }
     return;
   }
   player.innerHTML = `<p><a class="w" href="${esc(url)}" target="_blank">افتح ${esc(server.name||'البث')}</a></p>`;
@@ -515,32 +352,18 @@ $('list').addEventListener('click', e => {
   const m = data[b.dataset.watch];
   $('title').textContent = `${m.home} VS ${m.away}`;
   const servers = sortByArabic(m.servers || []);
-  if(!servers.length){
-    $('sources').innerHTML = '';
-    $('player').innerHTML = '<p>لا يوجد مصدر بث متاح</p>';
-    show(true); scrollTo(0,0); return;
-  }
+  if(!servers.length){ $('sources').innerHTML = ''; $('player').innerHTML = '<p>لا يوجد مصدر بث متاح</p>'; show(true); scrollTo(0,0); return; }
   $('sources').innerHTML = servers.map((s,i) => {
     const info = getChannelInfo(s.name);
     return `<button data-i="${i}" aria-pressed="${!i}">${info.flag} ${esc(s.name||'Server')} <span class="lang-tag">${info.lang==='ar'?'عربي':info.lang}</span></button>`;
   }).join('');
-  $('sources').onclick = ev => {
-    const x = ev.target.closest('button'); if(!x) return;
-    for(const c of $('sources').children) c.setAttribute('aria-pressed', c === x);
-    playStream(servers[+x.dataset.i]);
-  };
-  playStream(servers[0]);
-  show(true); scrollTo(0,0);
+  $('sources').onclick = ev => { const x = ev.target.closest('button'); if(!x) return; for(const c of $('sources').children) c.setAttribute('aria-pressed', c === x); playStream(servers[+x.dataset.i]); };
+  playStream(servers[0]); show(true); scrollTo(0,0);
 });
-$('back').onclick = () => {
-  if(currentHls){ currentHls.destroy(); currentHls = null; }
-  $('player').innerHTML = '';
-  show(false);
-};
+$('back').onclick = () => { if(currentHls){ currentHls.destroy(); currentHls = null; } $('player').innerHTML = ''; show(false); };
 
-// ==================== بدء ====================
-load();
-setInterval(load, 6e5);
+// ===== بدء =====
+load(); setInterval(load, 6e5);
 </script>
 </body>
 </html>
