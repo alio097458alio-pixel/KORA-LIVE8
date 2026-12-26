@@ -40,11 +40,6 @@ p{padding:40px 0;text-align:center;color:var(--mute)}
 <section class="wrap" id="watch" hidden><button id="back">رجوع للمباريات</button><h2 id="title"></h2><div id="sources"></div><div id="player"></div></section>
 <main class="wrap" id="list"><p>الصق المفتاح ثم اضغط «جلب المباريات»</p></main>
 <script>
-// روابط المشاهدة الرسمية فقط (الناقل الحاصل على الحقوق أو قناة البطولة الرسمية)
-// مثال: 'الدوري المصري': 'https://الرابط-الرسمي'
-// المصادر الرسمية لكل دوري أو مباراة ('فريق|فريق'). روابط يوتيوب الرسمية تعمل داخل الصفحة والباقي يفتح في تبويب جديد
-// مثال: 'الأهلي|الزمالك': [{name:'القناة الرسمية', url:'https://www.youtube.com/watch?v=VIDEO_ID'}]
-const WATCH = {};
 const TABS = {live:'مباشر', today:'اليوم', tomorrow:'غدًا', next:'القادمة', done:'المنتهية'};
 let tab = 'today', data = [];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -75,12 +70,10 @@ function render(){
 }
 tabs.onclick = e => { const b = e.target.closest('button'); if (b) { tab = b.dataset.k; render(); } };
 const AR = {
- // الدوريات
  'Premier League':'الدوري الإنجليزي الممتاز','La Liga':'الدوري الإسباني','Serie A':'الدوري الإيطالي',
  'Bundesliga':'الدوري الألماني','Ligue 1':'الدوري الفرنسي','UEFA Champions League':'دوري أبطال أوروبا',
  'Champions League':'دوري أبطال أوروبا','Europa League':'الدوري الأوروبي','Egyptian Premier League':'الدوري المصري',
  'Saudi Pro League':'دوري روشن السعودي','CAF Champions League':'دوري أبطال أفريقيا',
- // الفرق (أضف ما تحتاجه)
  'Al Ahly':'الأهلي','Zamalek':'الزمالك','Pyramids':'بيراميدز','Al Hilal':'الهلال','Al Nassr':'النصر','Al Ittihad':'الاتحاد',
  'Manchester United':'مانشستر يونايتد','Manchester City':'مانشستر سيتي','Liverpool':'ليفربول','Arsenal':'أرسنال',
  'Chelsea':'تشيلسي','Tottenham':'توتنهام','Aston Villa':'أستون فيلا','Newcastle United':'نيوكاسل',
@@ -90,6 +83,8 @@ const AR = {
 };
 const ar = n => AR[n] || n || '';
 const HOST = 'football-live-streaming-api.p.rapidapi.com';
+// سيرفر البثوث (نفس السيرفر اللي بترد منه البثوث)
+const STREAM_HOST = '/api'; // غيّره لرابط سيرفرك لو مختلف
 const keyBox = document.getElementById('key');
 try { keyBox.value = sessionStorage.getItem('rk') || ''; } catch {}
 let busy = false;
@@ -104,7 +99,7 @@ async function load(){
       const r = await fetch(`https://${HOST}/matches?page=${page}`, {headers:{'x-rapidapi-host':HOST,'x-rapidapi-key':k}});
       if (!r.ok) throw r.status;
       const d = await r.json();
-      for (const m of d.matches || []) all.push({time:+m.match_time, status:m.match_status,
+      for (const m of d.matches || []) all.push({id:m.match_id, time:+m.match_time, status:m.match_status,
         home:ar(m.home_team_name), away:ar(m.away_team_name), hl:m.home_team_logo, al:m.away_team_logo,
         hs:m.homeTeamScore, as:m.awayTeamScore, league:ar(m.league_name), ll:m.league_logo});
       if (!d.pagination?.hasNext) break;
@@ -124,15 +119,29 @@ function play(s){
   $('player').innerHTML = id ? `<iframe src="https://www.youtube.com/embed/${id}?autoplay=1" allow="autoplay; fullscreen; encrypted-media" allowfullscreen></iframe>`
     : `<p><a class="w" href="${esc(s.url)}" target="_blank" rel="noopener">افتح ${esc(s.name)}</a></p>`;
 }
-list.addEventListener('click', e => {
+// سحب البثوث من السيرفر حسب بيانات المباراة
+async function getStreams(m){
+  try {
+    const q = new URLSearchParams({match_id: m.id || '', home: m.home, away: m.away, league: m.league});
+    const r = await fetch(`${STREAM_HOST}/streams?${q}`);
+    if (!r.ok) return [];
+    const d = await r.json();
+    // المتوقع: { streams: [{name, url}, ...] } أو مصفوفة مباشرة
+    return Array.isArray(d) ? d : (d.streams || []);
+  } catch { return []; }
+}
+list.addEventListener('click', async e => {
   const b = e.target.closest('[data-watch]'); if (!b) return;
-  const m = data[b.dataset.watch], src = WATCH[`${m.home}|${m.away}`] || WATCH[m.league] || [];
+  const m = data[b.dataset.watch];
   $('title').textContent = `${m.home} VS ${m.away}`;
-  $('sources').innerHTML = src.map((s,i) => `<button data-i="${i}" aria-pressed="${!i}">${esc(s.name)}</button>`).join('');
+  $('player').innerHTML = '<p>جارٍ جلب البثوث…</p>';
+  $('sources').innerHTML = '';
+  show(true); scrollTo(0,0);
+  const src = await getStreams(m);
+  $('sources').innerHTML = src.map((s,i) => `<button data-i="${i}" aria-pressed="${!i}">${esc(s.name || ('مصدر '+(i+1)))}</button>`).join('');
   $('sources').onclick = ev => { const x = ev.target.closest('button'); if (!x) return;
     for (const c of $('sources').children) c.setAttribute('aria-pressed', c === x); play(src[x.dataset.i]); };
-  if (src.length) play(src[0]); else $('player').innerHTML = '<p>لا يوجد مصدر رسمي مضاف لهذه المباراة بعد</p>';
-  show(true); scrollTo(0,0);
+  if (src.length) play(src[0]); else $('player').innerHTML = '<p>لا يوجد مصدر بث متاح لهذه المباراة</p>';
 });
 $('back').onclick = () => { $('player').innerHTML = ''; show(false); };
 load(); setInterval(load, 6e5);
