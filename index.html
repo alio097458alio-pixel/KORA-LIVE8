@@ -292,7 +292,7 @@ async function writeCache(list){
   try{ await set(ref(db, CACHE_PATH), { ts: Date.now(), data: list }); }catch(e){}
 }
 
-// ===== جلب: status=vs و status=live (بدون league_id) =====
+// ===== جلب: status=vs + status=live (بدون league_id) =====
 let busy = false;
 async function fetchFromApi(){
   const all = [];
@@ -326,19 +326,6 @@ async function fetchFromApi(){
     const json = await r.json();
     const matches = json.matches || [];
     console.log('status=live page', page, 'matches:', matches.length);
-    if(matches.length === 0) break;
-    matches.forEach(add);
-  }
-
-  // 3) المباريات المنتهية (status=finished) - 3 صفحات
-  for(let page = 1; page <= 3; page++){
-    const r = await fetch(`https://${HOST}/matches?status=finished&page=${page}`, {
-      headers: { 'x-rapidapi-host': HOST, 'x-rapidapi-key': API_KEY }
-    });
-    if(!r.ok) break;
-    const json = await r.json();
-    const matches = json.matches || [];
-    console.log('status=finished page', page, 'matches:', matches.length);
     if(matches.length === 0) break;
     matches.forEach(add);
   }
