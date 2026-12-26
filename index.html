@@ -292,42 +292,58 @@ async function writeCache(list){
   try{ await set(ref(db, CACHE_PATH), { ts: Date.now(), data: list }); }catch(e){}
 }
 
-// ===== جلب محسّن =====
+// ===== جلب: /leagues ثم /matches?league_id =====
 let busy = false;
 async function fetchFromApi(){
   const all = [];
   const seen = new Set();
   const add = m => { if(seen.has(m.id)) return; seen.add(m.id); all.push(mapMatch(m)); };
 
-  // 1) جلب الصفحات العادية (10 صفحات)
-  for(let page = 1; page <= 10; page++){
-    const r = await fetch(`https://${HOST}/matches?page=${page}`, {
-      headers: { 'x-rapidapi-host': HOST, 'x-rapidapi-key': API_KEY }
-    });
-    console.log('page', page, 'status:', r.status);
-    if(!r.ok){
-      if(r.status === 429) throw new Error('تم تجاوز حد الطلبات (429)');
-      if(r.status === 403) throw new Error('المفتاح غير صالح (403)');
-      throw new Error('API ' + r.status);
+  // الخطوة 1: قائمة الدوريات
+  const leaguesRes = await fetch(`https://${HOST}/leagues`, {
+    headers: { 'x-rapidapi-host': HOST, 'x-rapidapi-key': API_KEY }
+  });
+  console.log('leagues status:', leaguesRes.status);
+  if(!leaguesRes.ok){
+    if(leaguesRes.status === 429) throw new Error('تم تجاوز حد الطلبات (429)');
+    if(leaguesRes.status === 403) throw new Error('المفتاح غير صالح (403)');
+    throw new Error('API ' + leaguesRes.status);
+  }
+  const leaguesJson = await leaguesRes.json();
+  const leagues = leaguesJson.leagues || [];
+  console.log('leagues count:', leagues.length);
+
+  // الخطوة 2: لكل دوري، اجلب المباريات
+  for(const league of leagues){
+    const leagueId = league.id || league.league_id;
+    if(!leagueId){
+      console.warn('no id for league:', league.name);
+      continue;
     }
-    const json = await r.json();
-    const matches = json.matches || [];
-    console.log('  matches:', matches.length, 'total:', json.pagination?.total);
-    if(matches.length === 0) break;
-    matches.forEach(add);
+    for(let page = 1; page <= 3; page++){
+      const r = await fetch(`https://${HOST}/matches?league_id=${leagueId}&page=${page}`, {
+        headers: { 'x-rapidapi-host': HOST, 'x-rapidapi-key': API_KEY }
+      });
+      if(!r.ok){
+        console.warn('league', leagueId, 'failed', r.status);
+        break;
+      }
+      const json = await r.json();
+      const matches = json.matches || [];
+      console.log('league', league.name, 'page', page, 'matches:', matches.length);
+      if(matches.length === 0) break;
+      matches.forEach(add);
+    }
   }
 
-  // 2) جلب المباريات القادمة (status=vs) لليوم وغداً
+  // الخطوة 3: جلب المباريات القادمة مباشرة (status=vs) كضمان
   for(const offset of [0, 1]){
     const d = apiDate(offset);
     for(let page = 1; page <= 3; page++){
       const r = await fetch(`https://${HOST}/matches?date=${d}&status=vs&page=${page}`, {
         headers: { 'x-rapidapi-host': HOST, 'x-rapidapi-key': API_KEY }
       });
-      if(!r.ok){
-        console.warn('date fetch failed', d, r.status);
-        break;
-      }
+      if(!r.ok){ console.warn('date fetch failed', d, r.status); break; }
       const json = await r.json();
       const matches = json.matches || [];
       console.log('date', d, 'vs page', page, 'matches:', matches.length);
