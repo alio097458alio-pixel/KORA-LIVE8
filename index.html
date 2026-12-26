@@ -177,15 +177,6 @@ footer{
   text-align:center;padding:28px 16px;color:var(--mute);font-size:.78rem;
   border-top:1px solid var(--line);margin-top:24px;
 }
-.filters{
-  display:flex;gap:8px;flex-wrap:wrap;padding:12px 16px 0;
-}
-.filters select{
-  font:inherit;font-size:.82rem;padding:8px 14px;border-radius:99px;
-  border:1px solid var(--line2);background:var(--card);color:var(--ink);
-  cursor:pointer;font-weight:600;
-}
-.filters select:hover{border-color:var(--accent)}
 [hidden]{display:none!important}
 @media(max-width:560px){
   .m{grid-template-columns:1fr 96px 1fr;padding:14px 10px;gap:8px}
@@ -246,13 +237,13 @@ const API_KEY = 'f21513f461mshbb73f8a3498b762p1c3613jsnf7e9a449c881';
 const HOST = 'football-live-streaming-api.p.rapidapi.com';
 
 // ==================== إعدادات ====================
-const CACHE_TTL = 8 * 60 * 1000;        // 8 دقائق
+const CACHE_TTL = 8 * 60 * 1000;
 const CACHE_PATH = 'cache/matches';
 const CACHE_META = 'cache/meta';
-const CLEANUP_HOUR = 3;                 // 3 صباحاً: حذف كاش الأمس
+const CLEANUP_HOUR = 3;
 
 const TABS = {live:'مباشر', today:'اليوم', tomorrow:'غدًا', next:'القادمة', done:'المنتهية'};
-let tab = 'today', data = [], filterLeague = 'all';
+let tab = 'today', data = [];
 const $ = i => document.getElementById(i);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 
@@ -287,12 +278,32 @@ const AR = {
   'Yemeni League':'الدوري اليمني',
   'Sudanese Premier League':'الدوري السوداني',
   'Libyan Premier League':'الدوري الليبي',
-  // الفرق
+  // الفرق المصرية
   'Al Ahly':'الأهلي','Zamalek':'الزمالك','Pyramids':'بيراميدز',
   'Ismaily':'الإسماعيلي','Al Masry':'المصري','ENPPI':'إنبي',
   'Ceramica Cleopatra':'سيراميكا كليوباترا','Future FC':'فيوتشر',
+  'Modern Sport':'مودرن سبورت','Al Mokawloon':'المقاولون العرب',
+  'Bank El Ahly':'البنك الأهلي','Smouha':'سموحة','Petrojet':'بتروجيت',
+  'Wadi Degla':'وادي دجلة','Ghazl El Mahalla':'غزل المحلة',
+  'Haras El Hodood':'حرس الحدود','El Entag El Harby':'الإنتاج الحربي',
+  // الفرق السعودية
   'Al Hilal':'الهلال','Al Nassr':'النصر','Al Ittihad':'الاتحاد',
-  'Al Shabab':'الشباب','Al Ettifaq':'الاتفاق',
+  'Al Shabab':'الشباب','Al Ettifaq':'الاتفاق','Al Ahli':'الأهلي السعودي',
+  'Al Taawoun':'التعاون','Al Fateh':'الفتح','Al Fayha':'الفيحاء',
+  // الفرق الإماراتية
+  'Al Ain':'العين','Al Wasl':'الوصل','Al Jazira':'الجزيرة',
+  'Shabab Al Ahli':'شباب الأهلي','Al Sharjah':'الشارقة',
+  // الفرق القطرية
+  'Al Sadd':'السد','Al Duhail':'الدحيل','Al Rayyan':'الريان',
+  // الفرق المغربية
+  'Wydad':'الوداد','Raja':'الرجاء','AS FAR':'الجيش الملكي',
+  // الفرق التونسية
+  'Esperance':'الترجي','Club Africain':'النادي الإفريقي',
+  'CS Sfaxien':'النادي الصفاقسي','Etoile du Sahel':'النجم الساحلي',
+  // الفرق الجزائرية
+  'MC Alger':'مولودية الجزائر','USM Alger':'اتحاد الجزائر',
+  'CR Belouizdad':'شباب بلوزداد','JS Kabylie':'شبيبة القبائل',
+  // الفرق الأوروبية
   'Manchester United':'مانشستر يونايتد','Manchester City':'مانشستر سيتي',
   'Liverpool':'ليفربول','Arsenal':'أرسنال','Chelsea':'تشيلسي',
   'Tottenham':'توتنهام','Aston Villa':'أستون فيلا','Newcastle United':'نيوكاسل',
@@ -301,82 +312,57 @@ const AR = {
   'Napoli':'نابولي','Roma':'روما','Bayern Munich':'بايرن ميونخ',
   'Borussia Dortmund':'بوروسيا دورتموند','Paris Saint-Germain':'باريس سان جيرمان',
   'Marseille':'مارسيليا','Ajax':'أياكس','Benfica':'بنفيكا','Porto':'بورتو',
-  // الدول
-  'Egypt':'مصر','Saudi Arabia':'السعودية','UAE':'الإمارات',
-  'Qatar':'قطر','Kuwait':'الكويت','Morocco':'المغرب',
-  'Algeria':'الجزائر','Tunisia':'تونس','Jordan':'الأردن',
-  'Iraq':'العراق','Lebanon':'لبنان','Bahrain':'البحرين',
-  'Oman':'عمان','Syria':'سوريا','Palestine':'فلسطين',
-  'Yemen':'اليمن','Sudan':'السودان','Libya':'ليبيا',
-  'England':'إنجلترا','Spain':'إسبانيا','Italy':'إيطاليا',
-  'Germany':'ألمانيا','France':'فرنسا','Portugal':'البرتغال',
-  'Netherlands':'هولندا','Brazil':'البرازيل','Argentina':'الأرجنتين',
 };
 const ar = n => AR[n] || n || '';
 
 // ==================== القنوات ====================
 const CHANNEL_MAP = {
-  // عربية - أولوية قصوى
-  'beIN SPORTS HD 1':{lang:'ar',flag:'🇶🇦',p:100,country:'قطر'},
-  'beIN Sports HD2':{lang:'ar',flag:'🇶🇦',p:100,country:'قطر'},
-  'beIN Sports 3 HD':{lang:'ar',flag:'🇶🇦',p:95,country:'قطر'},
-  'beIN Sports 4 HD':{lang:'ar',flag:'🇶🇦',p:95,country:'قطر'},
-  'beIN Sports 5 HD':{lang:'ar',flag:'🇶🇦',p:90,country:'قطر'},
-  'beIN Sports 6 HD':{lang:'ar',flag:'🇶🇦',p:90,country:'قطر'},
-  'beIN SPORTS HD 9':{lang:'ar',flag:'🇶🇦',p:85,country:'قطر'},
-  'بي إن سبورت':{lang:'ar',flag:'🇶🇦',p:95,country:'قطر'},
-  'Starzplay':{lang:'ar',flag:'🇦🇪',p:85,country:'الإمارات'},
-  'شاهد - Shahid VIP':{lang:'ar',flag:'🇸🇦',p:85,country:'السعودية'},
-  'Shahid':{lang:'ar',flag:'🇸🇦',p:85,country:'السعودية'},
-  'تطبيق ثمانية':{lang:'ar',flag:'🇸🇦',p:80,country:'السعودية'},
-  'Thmanyah':{lang:'ar',flag:'🇸🇦',p:80,country:'السعودية'},
-  'أون سبورت':{lang:'ar',flag:'🇪🇬',p:90,country:'مصر'},
-  'ON Sport':{lang:'ar',flag:'🇪🇬',p:90,country:'مصر'},
-  'أبو ظبي الرياضية':{lang:'ar',flag:'🇦🇪',p:85,country:'الإمارات'},
-  'AD Sports':{lang:'ar',flag:'🇦🇪',p:85,country:'الإمارات'},
-  'الرياضية المغربية':{lang:'ar',flag:'🇲🇦',p:80,country:'المغرب'},
-  'Arryadia':{lang:'ar',flag:'🇲🇦',p:80,country:'المغرب'},
-  'الكأس':{lang:'ar',flag:'🇶🇦',p:85,country:'قطر'},
-  'Al Kass':{lang:'ar',flag:'🇶🇦',p:85,country:'قطر'},
-  'دبي الرياضية':{lang:'ar',flag:'🇦🇪',p:80,country:'الإمارات'},
-  'Dubai Sports':{lang:'ar',flag:'🇦🇪',p:80,country:'الإمارات'},
-  'السعودية الرياضية':{lang:'ar',flag:'🇸🇦',p:85,country:'السعودية'},
-  'SSC':{lang:'ar',flag:'🇸🇦',p:85,country:'السعودية'},
-  'الكويت الرياضية':{lang:'ar',flag:'🇰🇼',p:80,country:'الكويت'},
-  'Kuwait Sports':{lang:'ar',flag:'🇰🇼',p:80,country:'الكويت'},
-  'الأردن الرياضية':{lang:'ar',flag:'🇯🇴',p:75,country:'الأردن'},
-  'العراقية الرياضية':{lang:'ar',flag:'🇮🇶',p:75,country:'العراق'},
-  'الجزائرية':{lang:'ar',flag:'🇩🇿',p:75,country:'الجزائر'},
-  'التونسية':{lang:'ar',flag:'🇹🇳',p:75,country:'تونس'},
-  // إنجليزية
-  'Sky Sports':{lang:'en',flag:'🇬🇧',p:70,country:'بريطانيا'},
-  'BT Sport':{lang:'en',flag:'🇬🇧',p:65,country:'بريطانيا'},
-  'TNT Sports':{lang:'en',flag:'🇬🇧',p:65,country:'بريطانيا'},
-  // إسبانية
-  'Movistar':{lang:'es',flag:'🇪🇸',p:60,country:'إسبانيا'},
-  // إيطالية
-  'DAZN':{lang:'it',flag:'🇮🇹',p:60,country:'إيطاليا'},
-  // فرنسية
-  'beIN Sports France':{lang:'fr',flag:'🇫🇷',p:60,country:'فرنسا'},
+  'beIN SPORTS HD 1':{lang:'ar',flag:'🇶🇦',p:100},
+  'beIN Sports HD2':{lang:'ar',flag:'🇶🇦',p:100},
+  'beIN Sports 3 HD':{lang:'ar',flag:'🇶🇦',p:95},
+  'beIN Sports 4 HD':{lang:'ar',flag:'🇶🇦',p:95},
+  'beIN Sports 5 HD':{lang:'ar',flag:'🇶🇦',p:90},
+  'beIN Sports 6 HD':{lang:'ar',flag:'🇶🇦',p:90},
+  'beIN SPORTS HD 9':{lang:'ar',flag:'🇶🇦',p:85},
+  'Starzplay':{lang:'ar',flag:'🇦🇪',p:85},
+  'شاهد - Shahid VIP':{lang:'ar',flag:'🇸🇦',p:85},
+  'تطبيق ثمانية':{lang:'ar',flag:'🇸🇦',p:80},
+  'أون سبورت':{lang:'ar',flag:'🇪🇬',p:90},
+  'ON Sport':{lang:'ar',flag:'🇪🇬',p:90},
+  'أبو ظبي الرياضية':{lang:'ar',flag:'🇦🇪',p:85},
+  'AD Sports':{lang:'ar',flag:'🇦🇪',p:85},
+  'الرياضية المغربية':{lang:'ar',flag:'🇲🇦',p:80},
+  'Arryadia':{lang:'ar',flag:'🇲🇦',p:80},
+  'الكأس':{lang:'ar',flag:'🇶🇦',p:85},
+  'Al Kass':{lang:'ar',flag:'🇶🇦',p:85},
+  'دبي الرياضية':{lang:'ar',flag:'🇦🇪',p:80},
+  'Dubai Sports':{lang:'ar',flag:'🇦🇪',p:80},
+  'السعودية الرياضية':{lang:'ar',flag:'🇸🇦',p:85},
+  'SSC':{lang:'ar',flag:'🇸🇦',p:85},
+  'الكويت الرياضية':{lang:'ar',flag:'🇰🇼',p:80},
+  'Kuwait Sports':{lang:'ar',flag:'🇰🇼',p:80},
+  'Sky Sports':{lang:'en',flag:'🇬🇧',p:70},
+  'BT Sport':{lang:'en',flag:'🇬🇧',p:65},
+  'TNT Sports':{lang:'en',flag:'🇬🇧',p:65},
+  'Movistar':{lang:'es',flag:'🇪🇸',p:60},
+  'DAZN':{lang:'it',flag:'🇮🇹',p:60},
 };
 function getChannelInfo(name){
-  if(!name) return {lang:'other',flag:'🏳️',p:1,country:''};
+  if(!name) return {lang:'other',flag:'🏳️',p:1};
   const lower = name.toLowerCase();
   const k = Object.keys(CHANNEL_MAP).find(x => lower.includes(x.toLowerCase()));
-  return k ? CHANNEL_MAP[k] : {lang:'other',flag:'🏳️',p:1,country:''};
+  return k ? CHANNEL_MAP[k] : {lang:'other',flag:'🏳️',p:1};
 }
 function sortByArabic(servers){
   return [...servers].sort((a,b)=>{
     const ia=getChannelInfo(a.name), ib=getChannelInfo(b.name);
-    // العربية أولاً
     if(ia.lang==='ar' && ib.lang!=='ar') return -1;
     if(ia.lang!=='ar' && ib.lang==='ar') return 1;
-    // ثم حسب الأولوية
     return ib.p - ia.p;
   });
 }
 
-// ==================== التاريخ والوقت ====================
+// ==================== التاريخ ====================
 const AR_DAYS = ['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 const AR_MONTHS = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 function fmtDate(ts){
@@ -398,19 +384,9 @@ function group(m){
   return diff <= 0 ? 'today' : diff === 1 ? 'tomorrow' : 'next';
 }
 
-// ==================== عرض البطاقة ====================
-const img = u => u ? `<img src="${esc(u)}" alt="" loading="lazy" onerror="this.remove()">` : '';
-
-function renderScorers(m){
-  const s = m.scorers;
-  if(!s || !s.length) return '';
-  const goals = s.map(g => {
-    const name = g.player || g.name || '';
-    const min = g.minute ? `${g.minute}'` : '';
-    return `<span class="goal">⚽ ${esc(name)} ${min}</span>`;
-  }).join(' · ');
-  return `<div class="scorers"><b>الهدافون:</b> ${goals}</div>`;
-}
+// ==================== عرض ====================
+// ✅ التعديل: إزالة onerror="this.remove()" واستبدالها بصورة احتياطية
+const img = u => u ? `<img src="${esc(u)}" alt="" loading="lazy" onerror="this.src='https://via.placeholder.com/48/1e3327/8fa89a?text=?'">` : '<img src="https://via.placeholder.com/48/1e3327/8fa89a?text=?" alt="">';
 
 function card(m){
   const g = group(m);
@@ -425,7 +401,6 @@ function card(m){
               : g === 'done' ? '<span class="badge done">انتهت</span>'
               : '';
   const id = data.indexOf(m);
-  const showScorers = (g === 'live' || g === 'done') && m.scorers?.length;
 
   return `<article class="m ${g==='live'?'live-match':''}">
     <div class="t">${img(m.hl)}${esc(m.home)}</div>
@@ -435,41 +410,28 @@ function card(m){
       <small>${label}</small>
     </div>
     <div class="t">${img(m.al)}${esc(m.away)}</div>
-    ${showScorers ? renderScorers(m) : ''}
     ${g !== 'done' ? `<button class="w" data-watch="${id}">📺 صفحة المشاهدة</button>` : ''}
   </article>`;
 }
 
-// ==================== الترتيب الذكي ====================
-function sortMatches(rows, currentTab){
-  if(currentTab === 'done'){
-    return rows.sort((a,b) => b.time - a.time);
-  }
-  // المباشر أولاً، ثم القادمة قريباً
-  return rows.sort((a,b) => {
-    const ga = group(a), gb = group(b);
-    const rank = {live:0, today:1, tomorrow:2, next:3, done:4};
-    if(rank[ga] !== rank[gb]) return rank[ga] - rank[gb];
-    return a.time - b.time;
-  });
-}
-
-// ==================== التصيير ====================
 function render(){
   $('tabs').innerHTML = Object.entries(TABS).map(([k,v]) =>
     `<button data-k="${k}" aria-pressed="${k===tab}">${v} (${data.filter(m=>group(m)===k).length})</button>`
   ).join('');
 
   let rows = data.filter(m => group(m) === tab);
-  if(filterLeague !== 'all') rows = rows.filter(m => m.league === filterLeague);
-  rows = sortMatches(rows, tab);
+  if(tab === 'done') rows.sort((a,b) => b.time - a.time);
+  else rows.sort((a,b) => {
+    const rank = {live:0, today:1, tomorrow:2, next:3, done:4};
+    if(rank[group(a)] !== rank[group(b)]) return rank[group(a)] - rank[group(b)];
+    return a.time - b.time;
+  });
 
   if(!rows.length){
     $('list').innerHTML = '<p>لا توجد مباريات في هذا القسم الآن</p>';
     return;
   }
 
-  // تجميع حسب الدوري
   const leagues = rows.reduce((o,m) => ((o[m.league] ||= []).push(m), o), {});
   const sortedLeagues = Object.entries(leagues).sort(([a],[b]) => {
     const arA = a.includes('المصري') ? 0 : a.includes('عربي') ? 1 : 2;
@@ -483,7 +445,7 @@ function render(){
 }
 $('tabs').onclick = e => { const b = e.target.closest('button'); if (b) { tab = b.dataset.k; render(); } };
 
-// ==================== تحويل بيانات API ====================
+// ==================== تحويل ====================
 function mapMatch(m){
   return {
     id: m.match_id,
@@ -497,20 +459,18 @@ function mapMatch(m){
     as: m.awayTeamScore,
     league: ar(m.league_name),
     ll: m.league_logo,
-    servers: m.servers || [],
-    scorers: m.scorers || m.goals || []
+    servers: m.servers || []
   };
 }
 
-// ==================== الكاش الذكي ====================
+// ==================== كاش ====================
 async function readCache(){
   try{
     const snap = await get(ref(db, CACHE_PATH));
     if(!snap.exists()) return null;
     const v = snap.val();
     if(!v || !v.ts || !Array.isArray(v.data)) return null;
-    const age = Date.now() - v.ts;
-    if(age > CACHE_TTL){
+    if(Date.now() - v.ts > CACHE_TTL){
       await remove(ref(db, CACHE_PATH));
       return null;
     }
@@ -524,7 +484,7 @@ async function writeCache(list){
   }catch(e){ console.warn('cache write failed', e); }
 }
 
-// ==================== جلب من API ====================
+// ==================== جلب ====================
 let busy = false;
 async function fetchFromApi(){
   const all = [];
@@ -540,7 +500,6 @@ async function fetchFromApi(){
   return all;
 }
 
-// ==================== التحميل الرئيسي ====================
 async function load(){
   if(busy) return;
   busy = true;
@@ -563,7 +522,7 @@ async function load(){
   }finally{ busy = false; }
 }
 
-// ==================== المشاهدة ====================
+// ==================== مشاهدة ====================
 function show(on){
   for(const i of ['tabs','list']) $(i).hidden = on;
   $('watch').hidden = !on;
@@ -634,16 +593,14 @@ $('back').onclick = () => {
   show(false);
 };
 
-// ==================== التنظيف اليومي ====================
+// ==================== تنظيف ====================
 async function cleanupOld(){
   try{
     const now = new Date();
-    // 3 صباحاً: احذف كاش الأمس
     if(now.getHours() === CLEANUP_HOUR){
       await remove(ref(db, CACHE_PATH));
       await remove(ref(db, CACHE_META));
     }
-    // احذف المباريات المنتهية من الكاش (أقدم من 6 ساعات)
     const cache = await readCache();
     if(cache){
       const fresh = cache.filter(m => Date.now() - m.time*1000 < 6*36e5 || m.status === 'live');
@@ -658,7 +615,7 @@ async function cleanupOld(){
 load();
 cleanupOld();
 setInterval(load, 6e5);
-setInterval(cleanupOld, 60*60*1000); // كل ساعة
+setInterval(cleanupOld, 60*60*1000);
 </script>
 </body>
 </html>
